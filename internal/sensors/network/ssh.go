@@ -57,7 +57,7 @@ func (p *Prober) probeSSH(conn net.Conn, endpoint string) ([]contracts.CryptoObs
 			}
 			seen[name] = true
 			if algorithm, ok := p.resolver.ResolveSSHOffer(field.name, name); ok {
-				result = capture.WithAlgorithm(result, p.resolver, name, algorithm, observation.ID+":"+field.name+":"+name)
+				result = capture.WithAlgorithm(result, p.resolver, name, algorithm, observation.ID, field.name)
 			}
 		}
 	}

@@ -89,6 +89,7 @@ func formatCertTime(t time.Time) string {
 }
 
 type tlsOccurrence struct {
+	ServerName     string     `json:"serverName,omitempty"`
 	Endpoint       string     `json:"endpoint"`
 	Version        string     `json:"version"`
 	CipherSuite    string     `json:"cipherSuite"`
@@ -115,7 +116,7 @@ func attachProtocol(c *component, observations []contracts.CryptoObservation, li
 			versions[tls.Version] = struct{}{}
 			groups[tls.CipherSuite] = append(groups[tls.CipherSuite], tls.KeyExchangeGroup)
 			detail := tlsOccurrence{
-				Endpoint: observation.Location.Endpoint, Version: tls.Version,
+				Endpoint: observation.Location.Endpoint, ServerName: tls.ServerName, Version: tls.Version,
 				CipherSuite: tls.CipherSuite, Group: tls.KeyExchangeGroup,
 			}
 			var err error

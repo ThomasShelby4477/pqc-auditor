@@ -5,7 +5,7 @@ import "pqc-auditor/pkg/contracts"
 // ResolveGroup maps the named groups reported by TLS to registry variants.
 func (r *Resolver) ResolveGroup(name string) (contracts.CanonicalCrypto, bool) {
 	switch name {
-	case "X25519", HybridX25519MLKEM768:
+	case "X25519", HybridX25519MLKEM768, HybridP256MLKEM768, HybridP384MLKEM1024, "MLKEM1024":
 		return r.Resolve(name)
 	case "CurveP256":
 		return r.Resolve("ECDH-nist/P-256")
@@ -18,7 +18,26 @@ func (r *Resolver) ResolveGroup(name string) (contracts.CanonicalCrypto, bool) {
 	}
 }
 
+const (
+	HybridP256MLKEM768  = "SecP256r1MLKEM768"
+	HybridP384MLKEM1024 = "SecP384r1MLKEM1024"
+)
+
+// HybridConstituents returns the registry names for the components of a known hybrid group.
+func HybridConstituents(name string) ([2]string, bool) {
+	switch name {
+	case HybridX25519MLKEM768:
+		return [2]string{"x25519", "ML-KEM-768"}, true
+	case HybridP256MLKEM768:
+		return [2]string{"ECDH-nist/P-256", "ML-KEM-768"}, true
+	case HybridP384MLKEM1024:
+		return [2]string{"ECDH-nist/P-384", "ML-KEM-1024"}, true
+	}
+	return [2]string{}, false
+}
+
 var x509Signatures = map[string]string{
+	"MD5-RSA":  "RSA-PKCS1-1.5-MD5",
 	"SHA1-RSA": "RSA-PKCS1-1.5-SHA-1", "SHA256-RSA": "RSA-PKCS1-1.5-SHA-256",
 	"SHA384-RSA": "RSA-PKCS1-1.5-SHA-384", "SHA512-RSA": "RSA-PKCS1-1.5-SHA-512",
 	"SHA256-RSAPSS": "RSA-PSS-SHA-256", "SHA384-RSAPSS": "RSA-PSS-SHA-384", "SHA512-RSAPSS": "RSA-PSS-SHA-512",
@@ -98,11 +117,15 @@ var sshNames = map[string]map[string]string{
 		"aes128-cbc": "AES-128-CBC", "aes192-cbc": "AES-192-CBC", "aes256-cbc": "AES-256-CBC",
 		"aes128-gcm@openssh.com": "AES-128-GCM", "aes256-gcm@openssh.com": "AES-256-GCM",
 		"chacha20-poly1305@openssh.com": "ChaCha20-Poly1305",
+		"3des-cbc":                      "3DES-CBC", "arcfour128": "RC4-128", "arcfour256": "RC4-256",
 	},
 }
 
 var tlsCiphers = map[string]string{
-	"TLS_AES_128_GCM_SHA256": "AES-128-GCM", "TLS_AES_256_GCM_SHA384": "AES-256-GCM",
+	"TLS_RSA_WITH_3DES_EDE_CBC_SHA": "3DES-CBC", "TLS_ECDHE_RSA_WITH_3DES_EDE_CBC_SHA": "3DES-CBC",
+	"TLS_RSA_WITH_RC4_128_SHA": "RC4-128", "TLS_ECDHE_RSA_WITH_RC4_128_SHA": "RC4-128",
+	"TLS_ECDHE_ECDSA_WITH_RC4_128_SHA": "RC4-128",
+	"TLS_AES_128_GCM_SHA256":           "AES-128-GCM", "TLS_AES_256_GCM_SHA384": "AES-256-GCM",
 	"TLS_CHACHA20_POLY1305_SHA256":          "ChaCha20-Poly1305",
 	"TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256": "AES-128-GCM", "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384": "AES-256-GCM",
 	"TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256": "AES-128-GCM", "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384": "AES-256-GCM",
