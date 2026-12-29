@@ -11,8 +11,8 @@ Never compromise these rules under any circumstance:
 
 1. **Ground-Truth Protection:** Never weaken, delete, or alter `specs/**` or `benchmarks/ground_truth/**` to make failing code pass. Fix the implementation instead.
 2. **Strict CycloneDX 1.7 Compliance:**
-   - All CBOM output must pass JSON Schema validation against `specs/cyclonedx-1.7.schema.json`.
-   - Use `type: "cryptographic-asset"` and standardized names from `specs/cdx-crypto-registry.json`.
+   - All CBOM output must pass JSON Schema validation against `specs/bom-1.7.schema.json`.
+   - Use `type: "cryptographic-asset"`, variant names from `specs/cryptography-defs.json`, and enum identifiers from `specs/cryptography-defs.schema.json`.
    - Never emit deprecated 1.6 fields (`curve`, `signatureAlgorithmRef`, `subjectPublicKeyRef`, `algorithmRef`, `cryptoRefArray`). Use `ellipticCurve` and `relatedCryptographicAssets`.
    - Attach CycloneDX 1.7 `citations` proving which sensor (`static_ast`, `artifact_cert`, `network_tls`, `ebpf_uprobe`) observed each asset.
    - Distinguish **Presence vs. Usage**: bundled-only crypto links via `dependencies[].provides`; actively invoked crypto links via `dependencies[].dependsOn`.
@@ -41,7 +41,7 @@ You are expected to think like a principal security engineer, not a blind code t
 Run and report actual command output for:
 1. `go vet ./...`
 2. `go test -race ./...`
-3. `make validate-cbom` (validates emitted CBOM fixtures against `specs/cyclonedx-1.7.schema.json`)
+3. `make validate-cbom` (validates emitted CBOM fixtures against `specs/bom-1.7.schema.json`)
 4. If `bpf/` or `internal/sensors/runtime/` changed: run `make test-ebpf-vm` inside the Linux VM harness.
 
 Every new parser, sensor rule, or normalizer mapping MUST include both a **positive test** and a **negative decoy test** (e.g., `"RSA-2048"` in a comment, docstring, or log line must produce zero findings).

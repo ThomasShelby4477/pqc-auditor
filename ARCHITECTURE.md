@@ -13,8 +13,11 @@ pqc-auditor/
 ├── docs/
 │   └── adr/                           # Short Architecture Decision Records when Codex improves design
 ├── specs/                             # READ-ONLY: pinned schemas & regulatory mandates
-│   ├── cyclonedx-1.7.schema.json      # Official OWASP CycloneDX 1.7 JSON Schema
-│   ├── cdx-crypto-registry.json       # Standardized algorithmFamily & ellipticCurve enums
+│   ├── bom-1.7.schema.json            # CycloneDX 1.7 JSON Schema
+│   ├── cryptography-defs.schema.json  # Registry schema and identifier enums
+│   ├── cryptography-defs.json         # Algorithm variants and curve aliases
+│   ├── jsf-0.82.schema.json           # Sibling signature schema
+│   ├── spdx.schema.json               # Sibling SPDX license schema
 │   └── mandates/
 │       ├── cnsa-2.0.yaml
 │       ├── nist-ir-8547.yaml
@@ -33,6 +36,7 @@ pqc-auditor/
 │   └── go_tls_uprobe.c                # Go crypto/tls uprobe hooks
 ├── internal/
 │   ├── normalize/                     # Alias -> CycloneDX 1.7 canonical registry
+│   ├── cdxschema/                     # Offline validation for the pinned schema set
 │   ├── sensors/
 │   │   ├── static/                    # AST + intra-file constant tracking (Go, Python, Java)
 │   │   ├── artifact/                  # X.509, PEM, PKCS12, JKS, JWT, OCI image layers
