@@ -1,0 +1,17 @@
+framework: CNSA-2.0
+title: "NSA Commercial National Security Algorithm Suite 2.0"
+authority_ref: "NSA CNSA 2.0 Cybersecurity Advisory"
+issued_date: "2022-09-07"
+effective_date: "2030-12-31"
+enforcement_status: INTERNAL_BASELINE
+rules:
+  - id: CNSA2-ASYM-QUANTUM-VULN
+    decision_on_violation: WARN
+    threat_model: HNDL
+    condition: "Asymmetric key establishment or signature primitive has nistQuantumSecurityLevel == 0"
+    remediation: "Transition key establishment to ML-KEM-1024 and signatures to ML-DSA-87 / LMS / XMSS for CNSA 2.0 alignment."
+  - id: CNSA2-SYM-WEAK
+    decision_on_violation: FAIL
+    threat_model: HNDL
+    condition: "Symmetric cipher < 256-bit key (e.g., AES-128, 3DES, RC4) or hash < 384-bit (MD5, SHA-1, SHA-256)"
+    remediation: "Use AES-256 and SHA-384/SHA-512 for CNSA 2.0 compliance."
