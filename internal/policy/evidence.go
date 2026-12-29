@@ -23,6 +23,7 @@ type fact struct {
 	Curve               string `json:"curve"`
 	RSAKeyBits          int    `json:"rsa_bits"`
 	CertificateOrJOSE   bool   `json:"certificate_or_jose"`
+	SelfSignedRoot      bool   `json:"self_signed_root"`
 	ClassicalSignature  bool   `json:"classical_signature"`
 	ClassicalAsymmetric bool   `json:"classical_asymmetric"`
 	Hash                string `json:"hash"`
@@ -129,7 +130,7 @@ func (e *Engine) chromeFacts(handshake contracts.CryptoObservation, certs map[st
 }
 
 func (e *Engine) certificateFact(ref string, cert *contracts.CertificateEvidence) fact {
-	f := fact{Ref: ref, CertificateOrJOSE: true}
+	f := fact{Ref: ref, CertificateOrJOSE: true, SelfSignedRoot: evidence.IsSelfSignedRoot(cert)}
 	if cert.PublicKeyType == "RSA" {
 		f.RSAKeyBits = cert.PublicKeyBits
 	}

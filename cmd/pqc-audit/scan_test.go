@@ -2,11 +2,13 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
 	"encoding/pem"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -16,6 +18,7 @@ import (
 
 	pqc "pqc-auditor"
 	"pqc-auditor/internal/emit"
+	"pqc-auditor/internal/policy"
 	"pqc-auditor/internal/testfixture"
 	"pqc-auditor/pkg/contracts"
 )
@@ -54,10 +57,13 @@ func TestScanPipeline(t *testing.T) {
 	if code != 1 || stderr.Len() != 0 {
 		t.Fatalf("scan exit %d\n%s\n%s", code, stdout.String(), stderr.String())
 	}
+	leafFingerprint := sha256.Sum256(chain.Leaf.Raw)
 	for _, line := range []string{
 		"BINDING_DEADLINE", "FAIL UIDAI-2026-TLS-KEX", "BROWSER_ENFORCEMENT",
 		"FAIL CHROME-2027-P256-CA", "WARN CHROME-2027-P256-LEAF",
 		"76 days remaining", "11 > 10 = true",
+		fmt.Sprintf("WARN CHROME-2027-P256-LEAF · X.509 %q (leaf, SHA-256 %x) · %q, %s [RUNTIME_CONFIRMED]",
+			chain.Leaf.Subject.String(), leafFingerprint[:4], leafPath, tlsEndpoint),
 	} {
 		if !strings.Contains(stdout.String(), line) {
 			t.Errorf("summary missing %q:\n%s", line, stdout.String())
@@ -72,6 +78,62 @@ func TestScanPipeline(t *testing.T) {
 	}
 	validatePipelineCBOM(t, cbom)
 	validatePipelineSARIF(t, sarif, tlsEndpoint)
+}
+
+func TestSummarizeFindingTargets(t *testing.T) {
+	algorithm := func(ref string, state contracts.VerificationState, endpoint string) contracts.CorrelatedAsset {
+		return contracts.CorrelatedAsset{
+			BOMRef: ref, Canonical: contracts.CanonicalCrypto{Name: "AES-128-GCM"}, State: state,
+			Observations: []contracts.CryptoObservation{{Location: contracts.SourceLocation{Endpoint: endpoint}}},
+		}
+	}
+	cert := func(ref, issuer, fingerprint string, state contracts.VerificationState, locations ...contracts.SourceLocation) contracts.CorrelatedAsset {
+		asset := contracts.CorrelatedAsset{
+			BOMRef: ref, Canonical: contracts.CanonicalCrypto{Name: "X.509"}, State: state,
+		}
+		for _, location := range locations {
+			asset.Observations = append(asset.Observations, contracts.CryptoObservation{
+				Location: location,
+				Certificate: &contracts.CertificateEvidence{
+					IsCA: true, Subject: "CN=GTS Root R1", Issuer: issuer, FingerprintSHA256: fingerprint,
+				},
+			})
+		}
+		return asset
+	}
+	tls := contracts.SourceLocation{Endpoint: "google.example:443"}
+	file := contracts.SourceLocation{FilePath: "certs/trust store.pem"}
+	assets := []contracts.CorrelatedAsset{
+		algorithm("tls", contracts.StateRuntimeShadow, "cloudflare.example:443"),
+		algorithm("ssh", contracts.StateAdvertised, "github.example:22"),
+		cert("root", "CN=GTS Root R1", strings.Repeat("a", 64), contracts.StateRuntimeConfirmed, tls, file, tls),
+		cert("cross", "CN=GlobalSign Root CA", strings.Repeat("b", 64), contracts.StateRuntimeShadow,
+			contracts.SourceLocation{Endpoint: "other.example:443"}, tls),
+	}
+	var report policy.Report
+	for _, asset := range assets {
+		report.Findings = append(report.Findings, contracts.PolicyFinding{
+			Decision: "WARN", RuleID: "example-rule", AssetBOMRef: asset.BOMRef,
+			EnforcementStatus: contracts.EnforcementRegulatoryAdvisory,
+		})
+	}
+	var out bytes.Buffer
+	summarize(&out, assets, report, time.Time{}, false)
+	var findings []string
+	for line := range strings.Lines(out.String()) {
+		if text, ok := strings.CutPrefix(strings.TrimSuffix(line, "\n"), "  WARN example-rule · "); ok {
+			findings = append(findings, text)
+		}
+	}
+	want := []string{
+		"AES-128-GCM · cloudflare.example:443 [RUNTIME_SHADOW]",
+		"AES-128-GCM · github.example:22 [ADVERTISED]",
+		`X.509 "CN=GTS Root R1" (self-signed root, SHA-256 aaaaaaaa) · "certs/trust store.pem", google.example:443 [RUNTIME_CONFIRMED]`,
+		`X.509 "CN=GTS Root R1" (intermediate/cross-signed CA, SHA-256 bbbbbbbb) · google.example:443, other.example:443 [RUNTIME_SHADOW]`,
+	}
+	if !slices.Equal(findings, want) {
+		t.Errorf("finding lines = %q, want %q", findings, want)
+	}
 }
 
 func validatePipelineCBOM(t *testing.T, raw []byte) {

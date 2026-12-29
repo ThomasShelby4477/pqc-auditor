@@ -23,5 +23,6 @@ violations contains {"rule": "CERTIN-2026-WEAK-ASYM", "asset": f.ref} if {
 violations contains {"rule": "CERTIN-2026-WEAK-ASYM", "asset": f.ref} if {
 	some f in input.facts
 	f.certificate_or_jose
+	not f.self_signed_root
 	f.hash in {"MD5", "SHA-1"}
 }

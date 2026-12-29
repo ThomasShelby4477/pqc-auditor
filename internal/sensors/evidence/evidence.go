@@ -114,6 +114,12 @@ func (c Capture) CertificateIDs(chain []*x509.Certificate) []string {
 	return ids
 }
 
+// IsSelfSignedRoot uses the CA flag and matching, nonempty subject and issuer DNs
+// to identify root certificates in the recorded evidence.
+func IsSelfSignedRoot(cert *contracts.CertificateEvidence) bool {
+	return cert.IsCA && cert.Subject != "" && cert.Subject == cert.Issuer
+}
+
 // WithAlgorithm reports an algorithm linked to its observation and any constituents.
 func (c Capture) WithAlgorithm(result []contracts.CryptoObservation, resolver *normalize.Resolver, raw string, algorithm contracts.CanonicalCrypto, parent, role string) []contracts.CryptoObservation {
 	record := c.algorithm(raw, algorithm, parent, role, role+":"+raw)

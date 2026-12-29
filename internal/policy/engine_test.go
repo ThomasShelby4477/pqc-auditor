@@ -1,6 +1,7 @@
 package policy
 
 import (
+	"crypto/x509"
 	"math"
 	"slices"
 	"strings"
@@ -44,6 +45,12 @@ func TestMandateRules(t *testing.T) {
 			Observations: []contracts.CryptoObservation{{Source: contracts.SourceArtifactCert,
 				Certificate: &contracts.CertificateEvidence{PublicKeyType: "RSA", PublicKeyBits: bits, SignatureAlgorithm: signature}}}}
 	}
+	makeCA := func(bits int, signature x509.SignatureAlgorithm, issuer string) contracts.CorrelatedAsset {
+		asset := makeCert(bits, signature.String())
+		cert := asset.Observations[0].Certificate
+		cert.IsCA, cert.Subject, cert.Issuer = true, "CN=Legacy Root", issuer
+		return asset
+	}
 	sshOffer := contracts.CorrelatedAsset{BOMRef: "ssh", AssetType: contracts.AssetProtocol, State: contracts.StateAdvertised,
 		Observations: []contracts.CryptoObservation{{Source: contracts.SourceNetworkSSH,
 			SSH: &contracts.SSHOfferEvidence{KeyExchanges: []string{"curve25519-sha256"}}}}}
@@ -81,6 +88,11 @@ func TestMandateRules(t *testing.T) {
 		{"CERT-In weak RSA", "CERTIN-2026-WEAK-ASYM", "FAIL", nil, one(makeCert(1024, "SHA256-RSA"))},
 		{"CERT-In weak digest", "CERTIN-2026-WEAK-ASYM", "FAIL", nil, one(makeCert(2048, "SHA1-RSA"))},
 		{"CERT-In MD5 digest", "CERTIN-2026-WEAK-ASYM", "FAIL", nil, one(makeCert(2048, "MD5-RSA"))},
+		{"CERT-In SHA-1 self-signed RSA-2048 root", "CERTIN-2026-WEAK-ASYM", "", nil, one(makeCA(2048, x509.SHA1WithRSA, "CN=Legacy Root"))},
+		{"CERT-In MD5 self-signed RSA-2048 root", "CERTIN-2026-WEAK-ASYM", "", nil, one(makeCA(2048, x509.MD5WithRSA, "CN=Legacy Root"))},
+		{"CERT-In SHA-1 self-signed RSA-1024 root", "CERTIN-2026-WEAK-ASYM", "FAIL", nil, one(makeCA(1024, x509.SHA1WithRSA, "CN=Legacy Root"))},
+		{"CERT-In SHA-1 cross-signed CA", "CERTIN-2026-WEAK-ASYM", "FAIL", nil, one(makeCA(2048, x509.SHA1WithRSA, "CN=Other Root"))},
+		{"CERT-In MD5 intermediate CA", "CERTIN-2026-WEAK-ASYM", "FAIL", nil, one(makeCA(2048, x509.MD5WithRSA, "CN=Other Root"))},
 		{"CERT-In healthy RSA", "CERTIN-2026-WEAK-ASYM", "", nil, one(makeCert(2048, "SHA256-RSA"))},
 		{"CERT-In RSA header lacks a key length", "CERTIN-2026-WEAK-ASYM", "", nil, one(makeAlgorithm("RSA-PKCS1-1.5-SHA-256", true))},
 		{"RBI urgent negotiated KEX", "RBI-QSAFE-HNDL-TRANSIT", "WARN", urgent, one(classical)},

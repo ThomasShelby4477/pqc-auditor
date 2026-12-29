@@ -8,7 +8,10 @@ import (
 	"encoding/pem"
 	"fmt"
 	"io"
+	"maps"
 	"os"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -17,6 +20,7 @@ import (
 	"pqc-auditor/internal/normalize"
 	"pqc-auditor/internal/policy"
 	"pqc-auditor/internal/sensors/artifact"
+	"pqc-auditor/internal/sensors/evidence"
 	"pqc-auditor/internal/sensors/network"
 	"pqc-auditor/pkg/contracts"
 )
@@ -191,7 +195,9 @@ func summarize(w io.Writer, assets []contracts.CorrelatedAsset, report policy.Re
 				fmt.Fprintln(w, class)
 				printed = true
 			}
-			fmt.Fprintf(w, "  %s %s · %s%s\n", finding.Decision, finding.RuleID, describeAsset(byRef[finding.AssetBOMRef]), effectiveStatus(finding, now))
+			asset := byRef[finding.AssetBOMRef]
+			fmt.Fprintf(w, "  %s %s · %s%s%s [%s]\n", finding.Decision, finding.RuleID,
+				describeAsset(asset), effectiveStatus(finding, now), describeTargets(asset), asset.State)
 		}
 	}
 	if report.Mosca != nil {
@@ -208,14 +214,37 @@ func summarize(w io.Writer, assets []contracts.CorrelatedAsset, report policy.Re
 
 func describeAsset(asset contracts.CorrelatedAsset) string {
 	for _, o := range asset.Observations {
-		if o.TLS != nil || o.SSH != nil {
-			return asset.Canonical.Name + " " + o.Location.Endpoint
-		}
-		if o.Certificate != nil {
-			return fmt.Sprintf("%s %q", asset.Canonical.Name, o.Certificate.Subject)
+		if cert := o.Certificate; cert != nil {
+			role := "leaf"
+			switch {
+			case evidence.IsSelfSignedRoot(cert):
+				role = "self-signed root"
+			case cert.IsCA:
+				role = "intermediate/cross-signed CA"
+			}
+			prefix := cert.FingerprintSHA256[:min(8, len(cert.FingerprintSHA256))]
+			return fmt.Sprintf("%s %q (%s, SHA-256 %s)", asset.Canonical.Name, cert.Subject, role, prefix)
 		}
 	}
 	return strings.TrimSpace(asset.Canonical.Name)
+}
+
+func describeTargets(asset contracts.CorrelatedAsset) string {
+	targets := make(map[string]struct{})
+	for _, o := range asset.Observations {
+		if endpoint := o.Location.Endpoint; endpoint != "" {
+			targets[endpoint] = struct{}{}
+		}
+		for _, path := range []string{o.Location.FilePath, o.Location.BinaryPath} {
+			if path != "" {
+				targets[strconv.Quote(path)] = struct{}{}
+			}
+		}
+	}
+	if len(targets) == 0 {
+		return ""
+	}
+	return " · " + strings.Join(slices.Sorted(maps.Keys(targets)), ", ")
 }
 
 func effectiveStatus(finding contracts.PolicyFinding, now time.Time) string {
