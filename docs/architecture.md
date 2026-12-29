@@ -2,16 +2,15 @@
 # Repository Architecture & Build Roadmap
 
 ## Directory Layout
-Flexible inside `internal/` and `bpf/` (Codex may refine package boundaries if cleaner).
+Package boundaries inside `internal/` and `bpf/` are modular and decoupled from `pkg/contracts/`.
 `specs/` and `benchmarks/ground_truth/` are strictly human-verified ground truth.
 
 pqc-auditor/
-├── AGENTS.md                          # Engineering constitution & autonomy rules
-├── ARCHITECTURE.md                    # This file
+├── docs/architecture.md                    # This file
 ├── Makefile                           # Host tests vs. Linux VM eBPF harness
 ├── go.mod
 ├── docs/
-│   └── adr/                           # Short Architecture Decision Records when Codex improves design
+│   └── adr/                           # Architecture Decision Records
 ├── specs/                             # READ-ONLY: pinned schemas & regulatory mandates
 │   ├── bom-1.7.schema.json            # CycloneDX 1.7 JSON Schema
 │   ├── cryptography-defs.schema.json  # Registry schema and identifier enums
