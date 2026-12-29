@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"strings"
 
-	"pqc-auditor/internal/policy"
-	"pqc-auditor/pkg/contracts"
+	"github.com/ThomasShelby4477/pqc-auditor/internal/policy"
+	"github.com/ThomasShelby4477/pqc-auditor/pkg/contracts"
 )
 
 type options struct {

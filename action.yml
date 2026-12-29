@@ -1,0 +1,134 @@
+name: PQC Auditor
+description: Gate CI on cryptography policy and produce CycloneDX 1.7 and SARIF 2.1.0 reports.
+
+inputs:
+  path:
+    description: Artifact file or directory to scan.
+  tls:
+    description: TLS host:port endpoints, one per line.
+  ssh:
+    description: SSH host:port endpoints, one per line.
+  uidai-asa:
+    description: In-scope UIDAI ASA host:port endpoints, one per line. Each must also appear in tls.
+  chrome-roots:
+    description: Explicit path to a Chrome trust-anchor PEM bundle. Chrome coverage requires this input.
+  mosca-x:
+    description: Data shelf life in years. Supply all three Mosca inputs together.
+  mosca-y:
+    description: Migration time in years.
+  mosca-z:
+    description: Quantum horizon in years.
+  cbom-out:
+    description: Path for the CycloneDX report.
+    default: pqc-audit.cdx.json
+  sarif-out:
+    description: Path for the SARIF report.
+    default: pqc-audit.sarif.json
+  fail-on:
+    description: 'CI threshold: enforced, fail, warn, or none.'
+    default: enforced
+  version:
+    description: Go module version to install, such as v1.0.0. Omit to build from the action ref.
+
+outputs:
+  cbom-file:
+    description: Path to the CycloneDX report produced by this run, if available.
+    value: ${{ steps.scan.outputs.cbom-file }}
+  sarif-file:
+    description: Path to the SARIF report produced by this run, if available.
+    value: ${{ steps.scan.outputs.sarif-file }}
+  exit-code:
+    description: Scanner exit code, if the scan ran.
+    value: ${{ steps.scan.outputs.exit-code }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v6
+      with:
+        go-version-file: ${{ github.action_path }}/go.mod
+        cache: false
+    - name: Build or install pqc-audit
+      id: build
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      env:
+        CGO_ENABLED: '0'
+        AUDIT_VERSION: ${{ inputs.version }}
+      run: |
+        bin_dir=$(mktemp -d "${RUNNER_TEMP}/pqc-audit.XXXXXXXX")
+        if [[ -n "$AUDIT_VERSION" ]]; then
+          GOBIN="$bin_dir" go install "github.com/ThomasShelby4477/pqc-auditor/cmd/pqc-audit@$AUDIT_VERSION"
+        else
+          go build -trimpath -o "$bin_dir/pqc-audit" ./cmd/pqc-audit
+        fi
+        printf 'binary=%s\n' "$bin_dir/pqc-audit" >> "$GITHUB_OUTPUT"
+
+    - name: Scan cryptography
+      id: scan
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      env:
+        AUDIT_BIN: ${{ steps.build.outputs.binary }}
+        AUDIT_PATH: ${{ inputs.path }}
+        AUDIT_TLS: ${{ inputs.tls }}
+        AUDIT_SSH: ${{ inputs.ssh }}
+        AUDIT_UIDAI_ASA: ${{ inputs.uidai-asa }}
+        AUDIT_CHROME_ROOTS: ${{ inputs.chrome-roots }}
+        AUDIT_MOSCA_X: ${{ inputs.mosca-x }}
+        AUDIT_MOSCA_Y: ${{ inputs.mosca-y }}
+        AUDIT_MOSCA_Z: ${{ inputs.mosca-z }}
+        AUDIT_CBOM: ${{ inputs.cbom-out }}
+        AUDIT_SARIF: ${{ inputs.sarif-out }}
+        AUDIT_FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        args=(scan "--fail-on=$AUDIT_FAIL_ON")
+        add_option() {
+          if [[ -n "$2" ]]; then
+            args+=("--$1=$2")
+          fi
+        }
+        add_endpoints() {
+          while IFS= read -r endpoint; do
+            add_option "$1" "${endpoint%$'\r'}"
+          done <<< "$2"
+        }
+        add_option path "$AUDIT_PATH"
+        add_endpoints tls "$AUDIT_TLS"
+        add_endpoints ssh "$AUDIT_SSH"
+        add_endpoints uidai-asa "$AUDIT_UIDAI_ASA"
+        add_option chrome-roots "$AUDIT_CHROME_ROOTS"
+        add_option mosca-x "$AUDIT_MOSCA_X"
+        add_option mosca-y "$AUDIT_MOSCA_Y"
+        add_option mosca-z "$AUDIT_MOSCA_Z"
+        add_option cbom "$AUDIT_CBOM"
+        add_option sarif "$AUDIT_SARIF"
+
+        report_identity() {
+          if [[ -f "$1" ]]; then
+            ls -di -- "$1"
+          fi
+        }
+        for path in "$AUDIT_CBOM" "$AUDIT_SARIF"; do
+          if [[ "$path" == *$'\n'* || "$path" == *$'\r'* ]]; then
+            printf 'Report paths must be single lines.\n' >&2
+            exit 2
+          fi
+        done
+        cbom_before=$(report_identity "$AUDIT_CBOM")
+        sarif_before=$(report_identity "$AUDIT_SARIF")
+        code=0
+        "$AUDIT_BIN" "${args[@]}" || code=$?
+        printf 'exit-code=%s\n' "$code" >> "$GITHUB_OUTPUT"
+        if [[ -f "$AUDIT_CBOM" && "$(report_identity "$AUDIT_CBOM")" != "$cbom_before" ]]; then
+          printf 'cbom-file=%s\n' "$AUDIT_CBOM" >> "$GITHUB_OUTPUT"
+        fi
+        if [[ -f "$AUDIT_SARIF" && "$(report_identity "$AUDIT_SARIF")" != "$sarif_before" ]]; then
+          printf 'sarif-file=%s\n' "$AUDIT_SARIF" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Enforce scan exit code
+      shell: bash
+      env:
+        AUDIT_EXIT_CODE: ${{ steps.scan.outputs.exit-code }}
+      run: exit "$AUDIT_EXIT_CODE"

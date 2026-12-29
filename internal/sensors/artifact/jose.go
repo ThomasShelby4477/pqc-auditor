@@ -12,8 +12,8 @@ import (
 	"slices"
 	"strconv"
 
-	"pqc-auditor/internal/sensors/evidence"
-	"pqc-auditor/pkg/contracts"
+	"github.com/ThomasShelby4477/pqc-auditor/internal/sensors/evidence"
+	"github.com/ThomasShelby4477/pqc-auditor/pkg/contracts"
 )
 
 const maxProtectedHeader = 16 << 10

@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"pqc-auditor/internal/normalize"
-	"pqc-auditor/internal/sensors/network"
-	"pqc-auditor/internal/testfixture"
-	"pqc-auditor/pkg/contracts"
+	"github.com/ThomasShelby4477/pqc-auditor/internal/normalize"
+	"github.com/ThomasShelby4477/pqc-auditor/internal/sensors/network"
+	"github.com/ThomasShelby4477/pqc-auditor/internal/testfixture"
+	"github.com/ThomasShelby4477/pqc-auditor/pkg/contracts"
 )
 
 func prober(t *testing.T, roots ...*x509.Certificate) *network.Prober {

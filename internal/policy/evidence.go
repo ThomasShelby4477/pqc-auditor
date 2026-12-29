@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"pqc-auditor/internal/sensors/evidence"
-	"pqc-auditor/pkg/contracts"
+	"github.com/ThomasShelby4477/pqc-auditor/internal/sensors/evidence"
+	"github.com/ThomasShelby4477/pqc-auditor/pkg/contracts"
 )
 
 // facts contains only policy inputs. Raw headers, user metadata and observation

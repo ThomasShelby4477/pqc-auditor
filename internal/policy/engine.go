@@ -17,8 +17,8 @@ import (
 	"github.com/open-policy-agent/opa/v1/rego"
 	"go.yaml.in/yaml/v3"
 
-	"pqc-auditor/internal/normalize"
-	"pqc-auditor/pkg/contracts"
+	"github.com/ThomasShelby4477/pqc-auditor/internal/normalize"
+	"github.com/ThomasShelby4477/pqc-auditor/pkg/contracts"
 )
 
 //go:embed rego/*.rego

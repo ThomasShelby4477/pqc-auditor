@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"pqc-auditor/internal/normalize"
-	"pqc-auditor/pkg/contracts"
+	"github.com/ThomasShelby4477/pqc-auditor/internal/normalize"
+	"github.com/ThomasShelby4477/pqc-auditor/pkg/contracts"
 )
 
 const privateCanary = "TEST_PRIVATE_KEY_MUST_NEVER_APPEAR"

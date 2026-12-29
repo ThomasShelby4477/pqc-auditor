@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"pqc-auditor/internal/sensors/evidence"
-	"pqc-auditor/pkg/contracts"
+	"github.com/ThomasShelby4477/pqc-auditor/internal/sensors/evidence"
+	"github.com/ThomasShelby4477/pqc-auditor/pkg/contracts"
 )
 
 const (

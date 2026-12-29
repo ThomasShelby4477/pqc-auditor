@@ -15,3 +15,8 @@ TLS records the version, cipher suite and group reported by the Go connection st
 - The baseline listed two keystore libraries. The checkout had neither module, so `third_party/` pins the production sources and license files from go-pkcs12 v0.8.0 and keystore-go v4.6.0. The PKCS#12 adapter reuses authenticated SafeContents decoding and copies certificate bags only. It bounds password derivation parameters and skips key bags, including shrouded private keys. The JKS adapter verifies the store integrity digest while streaming past opaque private-key bytes, then retains the accompanying certificate chain.
 - The TLS probe uses explicit trust anchors and offline verification. This preserves the difference between a peer-supplied chain and a verified path without fetching missing issuers or invoking platform trust evaluation. The SSH probe stops after accepting a bounded, syntactically valid initial KEXINIT. An advertised algorithm remains presence evidence even when its wire identifier has no pinned registry variant.
 - The emitter uses CycloneDX certificate subject, issuer and validity fields and protocol cipher suite and group fields. Auditor properties retain key-size and CA metadata and the per-endpoint ordered TLS chains and SSH offers. Certificate IDs resolve to BOM references. The DER digest uses an auditor property because the pinned schema describes `certificateProperties.fingerprint` as excluding the signature.
+
+For v1.0, the pinned keystore sources are packages within the
+`github.com/ThomasShelby4477/pqc-auditor` module. This makes the
+certificate-only adapters available to `go install` at a version tag,
+where Go rejects local module replacements.

@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"time"
 
-	"pqc-auditor/internal/normalize"
-	"pqc-auditor/pkg/contracts"
+	"github.com/ThomasShelby4477/pqc-auditor/internal/normalize"
+	"github.com/ThomasShelby4477/pqc-auditor/pkg/contracts"
 )
 
 const defaultTimeout = 5 * time.Second

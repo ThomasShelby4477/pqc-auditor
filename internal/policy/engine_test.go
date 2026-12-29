@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	pqc "pqc-auditor"
-	"pqc-auditor/internal/normalize"
-	"pqc-auditor/pkg/contracts"
+	pqc "github.com/ThomasShelby4477/pqc-auditor"
+	"github.com/ThomasShelby4477/pqc-auditor/internal/normalize"
+	"github.com/ThomasShelby4477/pqc-auditor/pkg/contracts"
 )
 
 func TestMandateRules(t *testing.T) {
