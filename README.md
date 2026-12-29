@@ -5,7 +5,7 @@
 ## Install
 
 ```sh
-go install github.com/ThomasShelby4477/pqc-auditor/cmd/pqc-audit@v1.0.1
+go install github.com/ThomasShelby4477/pqc-auditor/cmd/pqc-audit@v1.0.2
 pqc-audit version
 ```
 
@@ -15,7 +15,7 @@ Verify the release workflow identity and SHA-256 checksum before unpacking.
 
 ```sh
 cosign verify-blob --bundle checksums.txt.sigstore.json \
-  --certificate-identity 'https://github.com/ThomasShelby4477/pqc-auditor/.github/workflows/release.yml@refs/tags/v1.0.1' \
+  --certificate-identity 'https://github.com/ThomasShelby4477/pqc-auditor/.github/workflows/release.yml@refs/tags/v1.0.2' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' checksums.txt
 shasum -a 256 --check --ignore-missing checksums.txt
 ```
@@ -46,14 +46,14 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v6
-      - uses: ThomasShelby4477/pqc-auditor@v1.0.1
+      - uses: ThomasShelby4477/pqc-auditor@v1.0.2
         id: audit
         with:
           path: ./artifacts
           tls: |
             service.example:443
           chrome-roots: ./ci/chrome-roots.pem
-          version: v1.0.1
+          version: v1.0.2
       - uses: actions/upload-artifact@v7
         if: ${{ always() && (steps.audit.outputs.cbom-file != '' || steps.audit.outputs.sarif-file != '') }}
         with:
