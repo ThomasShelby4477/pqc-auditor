@@ -21,7 +21,7 @@ jobs:
       - run: go vet ./...
       - run: go test -race -count=1 ./...
       - run: make validate-cbom
-      - uses: sigstore/cosign-installer@v4
+      - uses: sigstore/cosign-installer@v4.1.4
       - uses: goreleaser/goreleaser-action@v7
         with:
           distribution: goreleaser
