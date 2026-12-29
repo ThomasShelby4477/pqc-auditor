@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"maps"
@@ -302,7 +303,7 @@ func cryptoComponent(asset contracts.CorrelatedAsset, byRef map[string]contracts
 			zero := 0
 			level = &zero
 		}
-		if a.Name == normalize.HybridX25519MLKEM768 {
+		if _, hybrid := normalize.HybridConstituents(a.Name); hybrid {
 			a.Primitive = "kem"
 			a.AlgorithmFamily = ""
 		}
@@ -356,9 +357,12 @@ func checkConstituents(asset contracts.CorrelatedAsset, byRef map[string]contrac
 		}
 		names[referenced.Canonical.Name] = true
 	}
-	if asset.Canonical.Name == normalize.HybridX25519MLKEM768 &&
-		(len(sortedUnique(asset.ConstituentRefs)) != 2 || !names["x25519"] || !names["ML-KEM-768"]) {
-		return errors.New("X25519MLKEM768 requires X25519 and ML-KEM-768 constituent references")
+	if parts, hybrid := normalize.HybridConstituents(asset.Canonical.Name); hybrid &&
+		(len(sortedUnique(asset.ConstituentRefs)) != len(parts) || !names[parts[0]] || !names[parts[1]]) {
+		if parts[0] == "x25519" {
+			parts[0] = "X25519"
+		}
+		return fmt.Errorf("%s requires %s and %s constituent references", asset.Canonical.Name, parts[0], parts[1])
 	}
 	return nil
 }

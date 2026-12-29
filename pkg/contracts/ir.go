@@ -119,6 +119,7 @@ type CertificateEvidence struct {
 // TLSEvidence references certificates in leaf-first order. Verified paths
 // may include a locally trusted certificate omitted from the peer's list.
 type TLSEvidence struct {
+	ServerName         string     `json:"serverName,omitempty"` // name used for TLS verification
 	Version            string     `json:"version"`
 	CipherSuite        string     `json:"cipherSuite"`
 	KeyExchangeGroup   string     `json:"keyExchangeGroup,omitempty"`

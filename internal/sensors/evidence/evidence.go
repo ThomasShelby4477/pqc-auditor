@@ -18,6 +18,11 @@ import (
 	"pqc-auditor/pkg/contracts"
 )
 
+const (
+	AlgorithmParent = "algorithmParentObservation"
+	AlgorithmRole   = "algorithmEvidenceRole"
+)
+
 type Capture struct {
 	Source   contracts.EvidenceSource
 	Location contracts.SourceLocation
@@ -95,7 +100,7 @@ func (c Capture) Certificates(resolver *normalize.Resolver, certificates []*x509
 		record.Certificate = fields
 		result = append(result, record)
 		if algorithm, ok := resolver.ResolveX509Signature(fields.SignatureAlgorithm); ok {
-			result = append(result, c.Observation(contracts.AssetAlgorithm, fields.SignatureAlgorithm, algorithm, record.ID+":signature"))
+			result = append(result, c.algorithm(fields.SignatureAlgorithm, algorithm, record.ID, "signature", "signature"))
 		}
 	}
 	return result
@@ -109,14 +114,27 @@ func (c Capture) CertificateIDs(chain []*x509.Certificate) []string {
 	return ids
 }
 
-// WithAlgorithm reports a normalized algorithm and any known hybrid constituents.
-func (c Capture) WithAlgorithm(result []contracts.CryptoObservation, resolver *normalize.Resolver, raw string, algorithm contracts.CanonicalCrypto, identity string) []contracts.CryptoObservation {
-	result = append(result, c.Observation(contracts.AssetAlgorithm, raw, algorithm, identity))
-	if algorithm.Name == normalize.HybridX25519MLKEM768 {
-		for _, name := range []string{"x25519", "ML-KEM-768"} {
+// IsSelfSignedRoot uses the CA flag and matching, nonempty subject and issuer DNs
+// to identify root certificates in the recorded evidence.
+func IsSelfSignedRoot(cert *contracts.CertificateEvidence) bool {
+	return cert.IsCA && cert.Subject != "" && cert.Subject == cert.Issuer
+}
+
+// WithAlgorithm reports an algorithm linked to its observation and any constituents.
+func (c Capture) WithAlgorithm(result []contracts.CryptoObservation, resolver *normalize.Resolver, raw string, algorithm contracts.CanonicalCrypto, parent, role string) []contracts.CryptoObservation {
+	record := c.algorithm(raw, algorithm, parent, role, role+":"+raw)
+	result = append(result, record)
+	if names, hybrid := normalize.HybridConstituents(algorithm.Name); hybrid {
+		for _, name := range names {
 			part, _ := resolver.Resolve(name)
-			result = append(result, c.Observation(contracts.AssetAlgorithm, name, part, identity+":"+name))
+			result = append(result, c.algorithm(name, part, record.ID, "constituent", name))
 		}
 	}
 	return result
+}
+
+func (c Capture) algorithm(raw string, canonical contracts.CanonicalCrypto, parent, role, identity string) contracts.CryptoObservation {
+	record := c.Observation(contracts.AssetAlgorithm, raw, canonical, parent+":"+identity)
+	record.Metadata = map[string]any{AlgorithmParent: parent, AlgorithmRole: role}
+	return record
 }

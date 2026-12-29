@@ -27,6 +27,7 @@ func prober(t *testing.T, roots ...*x509.Certificate) *network.Prober {
 }
 
 func TestTLSLoopback(t *testing.T) {
+	t.Setenv("GODEBUG", "tlsmlkem=0,tlssecpmlkem=0")
 	for _, test := range []struct {
 		name         string
 		version      uint16
@@ -40,6 +41,9 @@ func TestTLSLoopback(t *testing.T) {
 	}{
 		{"classical13", tls.VersionTLS13, tls.X25519, "x25519", true, false, false, "", true},
 		{"hybrid13", tls.VersionTLS13, tls.X25519MLKEM768, normalize.HybridX25519MLKEM768, true, true, false, "localhost", true},
+		{"p256-hybrid13", tls.VersionTLS13, tls.SecP256r1MLKEM768, normalize.HybridP256MLKEM768, true, false, false, "", true},
+		{"p384-hybrid13", tls.VersionTLS13, tls.SecP384r1MLKEM1024, normalize.HybridP384MLKEM1024, true, false, false, "", true},
+		{"mlkem1024-tls13", tls.VersionTLS13, tls.MLKEM1024, "ML-KEM-1024", true, false, false, "", true},
 		{"rsa1024-tls12", tls.VersionTLS12, tls.CurveP256, "ECDH-nist/P-256", false, true, true, "", false},
 		{"wrong-sni", tls.VersionTLS13, tls.X25519, "x25519", true, false, false, "another.invalid", false},
 	} {
@@ -77,6 +81,9 @@ func TestTLSLoopback(t *testing.T) {
 			if handshake == nil || handshake.Version != version || handshake.KeyExchangeGroup != test.group.String() ||
 				!strings.HasPrefix(handshake.CipherSuite, "TLS_") || !algorithms[test.canonical] {
 				t.Fatalf("unexpected handshake or normalization: %+v, %v", handshake, algorithms)
+			}
+			if parts, hybrid := normalize.HybridConstituents(test.canonical); hybrid && (!algorithms[parts[0]] || !algorithms[parts[1]]) {
+				t.Fatalf("missing hybrid constituents: %v", algorithms)
 			}
 			if (len(handshake.PeerCertificateIDs) == 3) != test.sendRoot ||
 				(len(handshake.VerifiedChainIDs) != 0) != test.wantVerified {

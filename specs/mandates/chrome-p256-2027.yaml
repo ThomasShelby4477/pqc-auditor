@@ -1,0 +1,19 @@
+framework: CHROME-P256-2027
+title: "Chrome Root Program ECDSA P-256 CA Distrust"
+authority_ref: "Google Chrome Security Update (2026-12-03, updated 2026-12-11)"
+issued_date: "2026-12-03"
+effective_date: "2027-03-15"
+enforcement_status: BROWSER_ENFORCEMENT
+grandfathering: false
+scope: "Publicly trusted TLS server certificate chains leading to Chrome Root Store (excludes private PKIs)"
+rules:
+  - id: CHROME-2027-P256-CA
+    decision_on_violation: FAIL
+    threat_model: TNFL
+    condition: "Any CA certificate (IsCA == true: root, intermediate, or cross-cert) in a certificate chain uses ellipticCurve == nist/P-256"
+    remediation: "Reissue leaf certificate from a CA hierarchy using ECDSA P-384 or RSA >= 2048 before 2027-03-15 00:00 UTC (no grandfathering)."
+  - id: CHROME-2027-P256-LEAF
+    decision_on_violation: WARN
+    threat_model: TNFL
+    condition: "Subscriber/leaf certificate (IsCA == false) uses ellipticCurve == nist/P-256"
+    remediation: "Not blocked on 2027-03-15, but Chrome recommends migrating subscriber keys off P-256 (e.g., to P-384)."

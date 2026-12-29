@@ -43,6 +43,8 @@ func bindings() []binding {
 			unresolved: true, aliases: []string{"SHA-3", "SHA3"}},
 		{name: HybridX25519MLKEM768, primitive: "kem",
 			aliases: []string{HybridX25519MLKEM768, "X25519-ML-KEM-768"}},
+		{name: HybridP256MLKEM768, primitive: "kem", aliases: []string{HybridP256MLKEM768}},
+		{name: HybridP384MLKEM1024, primitive: "kem", aliases: []string{HybridP384MLKEM1024}},
 	}
 	for _, size := range []string{"", "128", "192", "256"} {
 		name := "AES-GCM"
@@ -93,6 +95,13 @@ func bindings() []binding {
 
 func sensorBindings(zero *int) []binding {
 	entries := []binding{
+		{name: "MD5", family: "MD5", pattern: "MD5", aliases: []string{"MD5"}},
+		{name: "SHA-1", family: "SHA-1", pattern: "SHA-1", aliases: []string{"SHA-1"}},
+		{name: "RSA-PKCS1-1.5-MD5", family: "RSASSA-PKCS1", pattern: "RSA-PKCS1-1.5[-{hashAlgorithm}][-{keyLength}]",
+			padding: "pkcs1v15", quantum: zero, unresolved: true, aliases: []string{"RSA-PKCS1-1.5-MD5"}},
+		{name: "3DES-CBC", family: "3DES", pattern: "3DES[-{keyLength}][-{mode}]", mode: "cbc", aliases: []string{"3DES-CBC"}},
+		{name: "RC4-128", family: "RC4", pattern: "RC4[-{keyLength}]", parameter: "128", aliases: []string{"RC4-128"}},
+		{name: "RC4-256", family: "RC4", pattern: "RC4[-{keyLength}]", parameter: "256", aliases: []string{"RC4-256"}},
 		{name: "EdDSA", family: "EdDSA", pattern: "Ed(25519|448)[(ph|ctx)]", quantum: zero, unresolved: true, aliases: []string{"EdDSA"}},
 		{name: "ChaCha20-Poly1305", family: "ChaCha20", pattern: "ChaCha20-Poly1305", aliases: []string{"ChaCha20-Poly1305"}},
 		{name: "PBKDF2", family: "PBKDF2", pattern: "PBKDF2[-{hashAlgorithm}][-{iterations}][-{dkLen}]", unresolved: true, aliases: []string{"PBKDF2"}},

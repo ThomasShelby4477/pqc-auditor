@@ -1,0 +1,17 @@
+framework: CERT-IN-CIAD-2026-0063
+title: "Advancing Cryptographic Security in the Era of AI and Quantum Computing"
+authority_ref: "CERT-In Advisory CIAD-2026-0063 (Severity: Critical)"
+issued_date: "2026-12-04"
+effective_date: ""
+enforcement_status: REGULATORY_ADVISORY
+rules:
+  - id: CERTIN-2026-TLS-HYBRID
+    decision_on_violation: WARN
+    threat_model: HNDL
+    condition: "TLS endpoint does not negotiate TLS 1.3 with X25519MLKEM768 (or interim nist/P-384 key exchange)"
+    remediation: "Upgrade public-facing services to TLS 1.3 and enable X25519MLKEM768 (or P-384 key exchange as an interim stopgap)."
+  - id: CERTIN-2026-WEAK-ASYM
+    decision_on_violation: FAIL
+    threat_model: TNFL
+    condition: "Certificate or JOSE asset uses weak classical keys (RSA < 2048 bits) or deprecated hashes (MD5, SHA-1)"
+    remediation: "Immediately replace RSA < 2048 and SHA-1/MD5 primitives; plan migration to PQC signatures (e.g., standard ML-DSA-87)."

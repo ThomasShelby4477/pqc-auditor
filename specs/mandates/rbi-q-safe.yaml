@@ -1,0 +1,17 @@
+framework: RBI-Q-SAFE
+title: "RBI Expert Committee on Quantum Secure and Adaptive Financial Ecosystem (SETU Framework)"
+authority_ref: "RBI Press Release 2026-2027/1676 (Q-SAFE Report)"
+issued_date: "2026-12-09"
+effective_date: ""
+enforcement_status: REGULATORY_ADVISORY
+rules:
+  - id: RBI-QSAFE-HNDL-TRANSIT
+    decision_on_violation: WARN
+    threat_model: HNDL
+    condition: "Quantum-vulnerable key exchange (nistQuantumSecurityLevel == 0) on TLS or SSH endpoints with Mosca urgency (X + Y > Z)"
+    remediation: "Prioritize hybrid PQC key exchange (ML-KEM) for long-confidentiality financial channels under the SETU transition roadmap."
+  - id: RBI-QSAFE-INVENTORY-SIG
+    decision_on_violation: WARN
+    threat_model: TNFL
+    condition: "Quantum-vulnerable asymmetric certificate or JOSE signing primitive (nistQuantumSecurityLevel == 0)"
+    remediation: "Record asset in cryptographic inventory, track crypto-agility, and schedule migration to NIST FIPS 204/205 signatures."
