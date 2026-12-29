@@ -72,12 +72,12 @@ type property struct {
 }
 
 type cryptoProperties struct {
-	Type        contracts.AssetType  `json:"assetType"`
-	OID         string               `json:"oid,omitempty"`
-	Algorithm   *algorithmProperties `json:"algorithmProperties,omitempty"`
-	Certificate *relatedProperties   `json:"certificateProperties,omitempty"`
-	Protocol    *relatedProperties   `json:"protocolProperties,omitempty"`
-	Material    *materialProperties  `json:"relatedCryptoMaterialProperties,omitempty"`
+	Type        contracts.AssetType    `json:"assetType"`
+	OID         string                 `json:"oid,omitempty"`
+	Algorithm   *algorithmProperties   `json:"algorithmProperties,omitempty"`
+	Certificate *certificateProperties `json:"certificateProperties,omitempty"`
+	Protocol    *protocolProperties    `json:"protocolProperties,omitempty"`
+	Material    *materialProperties    `json:"relatedCryptoMaterialProperties,omitempty"`
 }
 
 type algorithmProperties struct {
@@ -89,10 +89,6 @@ type algorithmProperties struct {
 	Padding   string `json:"padding,omitempty"`
 	Classical *int   `json:"classicalSecurityLevel,omitempty"`
 	Quantum   *int   `json:"nistQuantumSecurityLevel,omitempty"`
-}
-
-type relatedProperties struct {
-	Related []contracts.AssetLink `json:"relatedCryptographicAssets,omitempty"`
 }
 
 type materialProperties struct {
@@ -170,6 +166,7 @@ func buildBOM(ctx context.Context, assets []contracts.CorrelatedAsset, opts cont
 		Metadata: metadata{Component: component{Type: "application", Ref: targetRef, Name: opts.TargetName, Version: opts.TargetVersion}},
 	}
 	byRef := make(map[string]contracts.CorrelatedAsset, len(assets))
+	certificateRefs := make(map[string]string)
 	for _, asset := range assets {
 		if !validRef(asset.BOMRef) || asset.BOMRef == targetRef {
 			return bom{}, errors.New("invalid or reserved cryptographic asset BOM reference")
@@ -178,6 +175,17 @@ func buildBOM(ctx context.Context, assets []contracts.CorrelatedAsset, opts cont
 			return bom{}, errors.New("duplicate cryptographic asset BOM reference")
 		}
 		byRef[asset.BOMRef] = asset
+		if asset.AssetType == contracts.AssetCertificate {
+			for _, observation := range asset.Observations {
+				if observation.ID == "" {
+					continue
+				}
+				if previous := certificateRefs[observation.ID]; previous != "" && previous != asset.BOMRef {
+					return bom{}, errors.New("certificate observation links to multiple assets")
+				}
+				certificateRefs[observation.ID] = asset.BOMRef
+			}
+		}
 	}
 
 	edges := map[string]*dependency{targetRef: {Ref: targetRef}}
@@ -187,7 +195,7 @@ func buildBOM(ctx context.Context, assets []contracts.CorrelatedAsset, opts cont
 			return bom{}, err
 		}
 		asset := byRef[ref]
-		c, err := cryptoComponent(asset, byRef)
+		c, err := cryptoComponent(asset, byRef, certificateRefs)
 		if err != nil {
 			return bom{}, err
 		}
@@ -211,7 +219,7 @@ func buildBOM(ctx context.Context, assets []contracts.CorrelatedAsset, opts cont
 			edges[owner] = edge
 		}
 		switch asset.State {
-		case contracts.StateBundledUnused:
+		case contracts.StateBundledUnused, contracts.StateAdvertised:
 			edge.Provides = append(edge.Provides, ref)
 		case contracts.StateRuntimeConfirmed, contracts.StateRuntimeShadow, contracts.StateStaticUnverified:
 			edge.DependsOn = append(edge.DependsOn, ref)
@@ -262,7 +270,7 @@ func sortedUnique(values []string) []string {
 	return slices.Compact(out)
 }
 
-func cryptoComponent(asset contracts.CorrelatedAsset, byRef map[string]contracts.CorrelatedAsset) (component, error) {
+func cryptoComponent(asset contracts.CorrelatedAsset, byRef map[string]contracts.CorrelatedAsset, certificateRefs map[string]string) (component, error) {
 	a := asset.Canonical
 	c := component{
 		Type: "cryptographic-asset", Ref: asset.BOMRef, Name: a.Name,
@@ -306,9 +314,13 @@ func cryptoComponent(asset contracts.CorrelatedAsset, byRef map[string]contracts
 			c.Properties = []property{{Name: "pqc-auditor:parameterUnresolved", Value: "true"}}
 		}
 	case contracts.AssetCertificate:
-		c.Crypto.Certificate = &relatedProperties{Related: links}
+		if err := attachCertificate(&c, asset.Observations, links, certificateRefs); err != nil {
+			return component{}, err
+		}
 	case contracts.AssetProtocol:
-		c.Crypto.Protocol = &relatedProperties{Related: links}
+		if err := attachProtocol(&c, asset.Observations, links, certificateRefs); err != nil {
+			return component{}, err
+		}
 	case contracts.AssetRelatedCryptoMaterial:
 		c.Name = asset.MaterialType
 		if c.Name == "" {
@@ -364,7 +376,7 @@ func attachEvidence(c *component, observations []contracts.CryptoObservation, in
 	locations := make(map[occurrence]int)
 	for _, observation := range observations {
 		switch observation.Source {
-		case contracts.SourceStaticAST, contracts.SourceArtifactCert, contracts.SourceNetworkTLS, contracts.SourceEBPFUprobe:
+		case contracts.SourceStaticAST, contracts.SourceArtifactCert, contracts.SourceNetworkTLS, contracts.SourceNetworkSSH, contracts.SourceEBPFUprobe:
 		default:
 			return nil, errors.New("invalid observation sensor")
 		}

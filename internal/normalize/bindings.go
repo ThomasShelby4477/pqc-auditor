@@ -1,5 +1,7 @@
 package normalize
 
+import "strings"
+
 // Bind an explicit vocabulary to registry variants. The registry patterns are
 // naming templates, so matching sensor identifiers uses concrete aliases.
 type binding struct {
@@ -85,6 +87,49 @@ func bindings() []binding {
 			name: name, family: variant.family, pattern: variant.pattern, parameter: variant.size,
 			quantum: &variant.level, aliases: []string{name, variant.compact + variant.size, variant.compact + "-" + variant.size},
 		})
+	}
+	return append(entries, sensorBindings(&zero)...)
+}
+
+func sensorBindings(zero *int) []binding {
+	entries := []binding{
+		{name: "EdDSA", family: "EdDSA", pattern: "Ed(25519|448)[(ph|ctx)]", quantum: zero, unresolved: true, aliases: []string{"EdDSA"}},
+		{name: "ChaCha20-Poly1305", family: "ChaCha20", pattern: "ChaCha20-Poly1305", aliases: []string{"ChaCha20-Poly1305"}},
+		{name: "PBKDF2", family: "PBKDF2", pattern: "PBKDF2[-{hashAlgorithm}][-{iterations}][-{dkLen}]", unresolved: true, aliases: []string{"PBKDF2"}},
+	}
+	for _, hash := range []string{"SHA-1", "SHA-256", "SHA-384", "SHA-512"} {
+		for _, b := range []binding{
+			{name: "RSA-PKCS1-1.5", family: "RSASSA-PKCS1", pattern: "RSA-PKCS1-1.5[-{hashAlgorithm}][-{keyLength}]", padding: "pkcs1v15", quantum: zero, unresolved: true},
+			{name: "RSA-PSS", family: "RSASSA-PSS", pattern: "RSA-PSS[-{hashAlgorithm}][-{maskGenAlgorithm}][-{saltLength}][-{keyLength}]", padding: "other", quantum: zero, unresolved: true},
+			{name: "RSA-OAEP", family: "RSAES-OAEP", pattern: "RSA-OAEP[-{hashAlgorithm}][-{maskGenAlgorithm}][-{keyLength}]", padding: "oaep", quantum: zero, unresolved: true},
+			{name: "ECDSA", family: "ECDSA", pattern: "ECDSA[-{ellipticCurve}][-{hashAlgorithm}]", quantum: zero, unresolved: true},
+			{name: "DSA", family: "DSA", pattern: "DSA[-{keyLength}][-{hashAlgorithm}]", quantum: zero, unresolved: true},
+			{name: "HMAC", family: "HMAC", pattern: "HMAC[-{hashAlgorithm}][-{tagLength}]", unresolved: true},
+		} {
+			b.name += "-" + hash
+			b.aliases = []string{b.name}
+			entries = append(entries, b)
+		}
+	}
+	for _, pair := range [][2]string{{"nist/P-256", "SHA-256"}, {"nist/P-384", "SHA-384"}, {"nist/P-521", "SHA-512"}} {
+		name := "ECDSA-" + pair[0] + "-" + pair[1]
+		entries = append(entries, binding{name: name, family: "ECDSA", pattern: "ECDSA[-{ellipticCurve}][-{hashAlgorithm}]", curve: pair[0], quantum: zero, aliases: []string{name}})
+	}
+	for _, group := range []string{"group1", "group14", "group15", "group16", "group17", "group18"} {
+		name := "FFDHE-" + group
+		entries = append(entries, binding{name: name, family: "FFDH", pattern: "FFDH[E][-{namedGroup}]", parameter: group, quantum: zero, aliases: []string{name}})
+	}
+	for _, size := range []string{"128", "192", "256"} {
+		for _, mode := range []string{"CBC", "CTR", "KW"} {
+			pattern := "AES[-(128|192|256)][-(ECB|CBC|CFB(1|8|64|128)|OFB|CTR|XTS|CTS)][-{padding}][-{ivlen}]"
+			registryMode := strings.ToLower(mode)
+			if mode == "KW" {
+				pattern = "AES[-(128|192|256)][-(KW|KWP)]"
+				registryMode = ""
+			}
+			name := "AES-" + size + "-" + mode
+			entries = append(entries, binding{name: name, family: "AES", pattern: pattern, parameter: size, mode: registryMode, aliases: []string{name}})
+		}
 	}
 	return entries
 }

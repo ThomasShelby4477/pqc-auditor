@@ -9,6 +9,7 @@ const (
 	SourceStaticAST    EvidenceSource = "static_ast"
 	SourceArtifactCert EvidenceSource = "artifact_cert"
 	SourceNetworkTLS   EvidenceSource = "network_tls"
+	SourceNetworkSSH   EvidenceSource = "network_ssh"
 	SourceEBPFUprobe   EvidenceSource = "ebpf_uprobe"
 )
 
@@ -34,6 +35,8 @@ const (
 	StateStaticUnverified VerificationState = "STATIC_UNVERIFIED"
 	// Present only in dependency manifests or unused binary symbols (maps to CycloneDX `provides`).
 	StateBundledUnused VerificationState = "BUNDLED_UNUSED"
+	// Advertised in a protocol offer, without evidence of negotiation.
+	StateAdvertised VerificationState = "ADVERTISED"
 )
 
 // AgilitySignal captures how difficult an algorithm is to swap out.
@@ -80,17 +83,63 @@ type SourceLocation struct {
 
 // CryptoObservation is the atomic evidence record emitted by every sensor.
 type CryptoObservation struct {
-	ID             string          `json:"id"`
-	Source         EvidenceSource  `json:"source"`
-	AssetType      AssetType       `json:"assetType"`
-	RawIdentifier  string          `json:"rawIdentifier"` // pre-normalization value (e.g., "prime256v1")
-	Canonical      CanonicalCrypto `json:"canonical"`
-	Location       SourceLocation  `json:"location"`
-	Agility        AgilitySignal   `json:"agility"`
-	Confidence     float64         `json:"confidence"` // 0.0 to 1.0
-	InvocationHits uint64          `json:"invocationHits,omitempty"`
-	Metadata       map[string]any  `json:"metadata,omitempty"` // extensible sensor-specific metadata (never secrets)
-	ObservedAt     time.Time       `json:"observedAt"`
+	ID             string               `json:"id"`
+	Source         EvidenceSource       `json:"source"`
+	AssetType      AssetType            `json:"assetType"`
+	RawIdentifier  string               `json:"rawIdentifier"` // pre-normalization value (e.g., "prime256v1")
+	Canonical      CanonicalCrypto      `json:"canonical"`
+	Location       SourceLocation       `json:"location"`
+	Agility        AgilitySignal        `json:"agility"`
+	Confidence     float64              `json:"confidence"` // 0.0 to 1.0
+	InvocationHits uint64               `json:"invocationHits,omitempty"`
+	Metadata       map[string]any       `json:"metadata,omitempty"` // extensible sensor-specific metadata (never secrets)
+	ObservedAt     time.Time            `json:"observedAt"`
+	Certificate    *CertificateEvidence `json:"certificate,omitempty"`
+	TLS            *TLSEvidence         `json:"tls,omitempty"`
+	SSH            *SSHOfferEvidence    `json:"ssh,omitempty"`
+	JOSE           *JOSEHeaderEvidence  `json:"jose,omitempty"`
+}
+
+// CertificateEvidence contains public X.509 metadata. Issuer IDs reference
+// other certificate observations from the same scan or probe.
+type CertificateEvidence struct {
+	FingerprintSHA256    string    `json:"fingerprintSha256"`
+	Subject              string    `json:"subject,omitempty"`
+	Issuer               string    `json:"issuer,omitempty"`
+	PublicKeyType        string    `json:"publicKeyType"`
+	PublicKeyBits        int       `json:"publicKeyBits,omitempty"`
+	EllipticCurve        string    `json:"ellipticCurve,omitempty"`
+	SignatureAlgorithm   string    `json:"signatureAlgorithm"`
+	NotBefore            time.Time `json:"notBefore"`
+	NotAfter             time.Time `json:"notAfter"`
+	IsCA                 bool      `json:"isCA"`
+	IssuerCertificateIDs []string  `json:"issuerCertificateIds,omitempty"`
+}
+
+// TLSEvidence references certificates in leaf-first order. Verified paths
+// may include a locally trusted certificate omitted from the peer's list.
+type TLSEvidence struct {
+	Version            string     `json:"version"`
+	CipherSuite        string     `json:"cipherSuite"`
+	KeyExchangeGroup   string     `json:"keyExchangeGroup,omitempty"`
+	PeerCertificateIDs []string   `json:"peerCertificateIds"`
+	VerifiedChainIDs   [][]string `json:"verifiedChainIds,omitempty"`
+}
+
+// SSHOfferEvidence preserves the server's advertised order and directions.
+type SSHOfferEvidence struct {
+	Version               string   `json:"version"`
+	KeyExchanges          []string `json:"keyExchanges"`
+	HostKeyAlgorithms     []string `json:"hostKeyAlgorithms"`
+	CiphersClientToServer []string `json:"ciphersClientToServer"`
+	CiphersServerToClient []string `json:"ciphersServerToClient"`
+}
+
+type JOSEHeaderEvidence struct {
+	Format     string `json:"format"`
+	Algorithm  string `json:"alg"`
+	Encryption string `json:"enc,omitempty"`
+	KeyIDHash  string `json:"kidSha256,omitempty"`
 }
 
 // CorrelatedAsset is the unified asset passed to PolicyEngine and emitters.
