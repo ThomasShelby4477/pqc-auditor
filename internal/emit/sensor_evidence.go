@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"time"
 
-	"pqc-auditor/pkg/contracts"
+	"github.com/ThomasShelby4477/pqc-auditor/pkg/contracts"
 )
 
 type certificateProperties struct {

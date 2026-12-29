@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"math"
 
-	"pqc-auditor/pkg/contracts"
+	"github.com/ThomasShelby4477/pqc-auditor/pkg/contracts"
 )
 
 func CalculateMosca(input contracts.MoscaInput) (contracts.MoscaResult, error) {

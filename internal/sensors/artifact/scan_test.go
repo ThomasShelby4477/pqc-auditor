@@ -17,13 +17,13 @@ import (
 	"testing"
 	"time"
 
-	keystore "github.com/pavlo-v-chernykh/keystore-go/v4"
-	"software.sslmate.com/src/go-pkcs12"
+	"github.com/ThomasShelby4477/pqc-auditor/third_party/go-pkcs12"
+	keystore "github.com/ThomasShelby4477/pqc-auditor/third_party/keystore-go"
 
-	"pqc-auditor/internal/normalize"
-	"pqc-auditor/internal/sensors/artifact"
-	"pqc-auditor/internal/testfixture"
-	"pqc-auditor/pkg/contracts"
+	"github.com/ThomasShelby4477/pqc-auditor/internal/normalize"
+	"github.com/ThomasShelby4477/pqc-auditor/internal/sensors/artifact"
+	"github.com/ThomasShelby4477/pqc-auditor/internal/testfixture"
+	"github.com/ThomasShelby4477/pqc-auditor/pkg/contracts"
 )
 
 func scanner(t *testing.T) *artifact.Scanner {

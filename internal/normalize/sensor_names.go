@@ -1,6 +1,6 @@
 package normalize
 
-import "pqc-auditor/pkg/contracts"
+import "github.com/ThomasShelby4477/pqc-auditor/pkg/contracts"
 
 // ResolveGroup maps the named groups reported by TLS to registry variants.
 func (r *Resolver) ResolveGroup(name string) (contracts.CanonicalCrypto, bool) {

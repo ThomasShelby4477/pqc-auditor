@@ -9,8 +9,8 @@ import (
 	"slices"
 	"strings"
 
-	"pqc-auditor/internal/cdxschema"
-	"pqc-auditor/pkg/contracts"
+	"github.com/ThomasShelby4477/pqc-auditor/internal/cdxschema"
+	"github.com/ThomasShelby4477/pqc-auditor/pkg/contracts"
 )
 
 const HybridX25519MLKEM768 = "X25519MLKEM768"

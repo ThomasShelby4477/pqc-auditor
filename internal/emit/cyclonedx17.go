@@ -15,16 +15,17 @@ import (
 	"strings"
 	"time"
 
-	"pqc-auditor/internal/cdxschema"
-	"pqc-auditor/internal/normalize"
-	"pqc-auditor/pkg/contracts"
+	"github.com/ThomasShelby4477/pqc-auditor/internal/cdxschema"
+	"github.com/ThomasShelby4477/pqc-auditor/internal/normalize"
+	"github.com/ThomasShelby4477/pqc-auditor/pkg/contracts"
 )
 
 const targetRef = "pqc-auditor:target"
 const sensorPrefix = "pqc-auditor:sensor:"
 
 type CycloneDX17 struct {
-	schema *cdxschema.Validator
+	schema      *cdxschema.Validator
+	ToolVersion string
 }
 
 var _ contracts.CBOMEmitter = (*CycloneDX17)(nil)
@@ -59,7 +60,7 @@ type tools struct {
 
 type component struct {
 	Type       string            `json:"type"`
-	Ref        string            `json:"bom-ref"`
+	Ref        string            `json:"bom-ref,omitempty"`
 	Name       string            `json:"name"`
 	Version    string            `json:"version,omitempty"`
 	Crypto     *cryptoProperties `json:"cryptoProperties,omitempty"`
@@ -131,6 +132,14 @@ func (e *CycloneDX17) Emit(ctx context.Context, assets []contracts.CorrelatedAss
 	document, err := buildBOM(ctx, assets, opts)
 	if err != nil {
 		return err
+	}
+	if e.ToolVersion != "" {
+		if document.Metadata.Tools == nil {
+			document.Metadata.Tools = &tools{}
+		}
+		document.Metadata.Tools.Components = append(document.Metadata.Tools.Components, component{
+			Type: "application", Name: "pqc-audit", Version: e.ToolVersion,
+		})
 	}
 	data, err := json.MarshalIndent(document, "", "  ")
 	if err != nil {

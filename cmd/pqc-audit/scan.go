@@ -15,14 +15,14 @@ import (
 	"strings"
 	"time"
 
-	pqcauditor "pqc-auditor"
-	"pqc-auditor/internal/correlator"
-	"pqc-auditor/internal/normalize"
-	"pqc-auditor/internal/policy"
-	"pqc-auditor/internal/sensors/artifact"
-	"pqc-auditor/internal/sensors/evidence"
-	"pqc-auditor/internal/sensors/network"
-	"pqc-auditor/pkg/contracts"
+	pqcauditor "github.com/ThomasShelby4477/pqc-auditor"
+	"github.com/ThomasShelby4477/pqc-auditor/internal/correlator"
+	"github.com/ThomasShelby4477/pqc-auditor/internal/normalize"
+	"github.com/ThomasShelby4477/pqc-auditor/internal/policy"
+	"github.com/ThomasShelby4477/pqc-auditor/internal/sensors/artifact"
+	"github.com/ThomasShelby4477/pqc-auditor/internal/sensors/evidence"
+	"github.com/ThomasShelby4477/pqc-auditor/internal/sensors/network"
+	"github.com/ThomasShelby4477/pqc-auditor/pkg/contracts"
 )
 
 func scan(ctx context.Context, opts options, stdout, stderr io.Writer, now time.Time) int {

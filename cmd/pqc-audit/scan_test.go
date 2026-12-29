@@ -16,11 +16,11 @@ import (
 	"testing"
 	"time"
 
-	pqc "pqc-auditor"
-	"pqc-auditor/internal/emit"
-	"pqc-auditor/internal/policy"
-	"pqc-auditor/internal/testfixture"
-	"pqc-auditor/pkg/contracts"
+	pqc "github.com/ThomasShelby4477/pqc-auditor"
+	"github.com/ThomasShelby4477/pqc-auditor/internal/emit"
+	"github.com/ThomasShelby4477/pqc-auditor/internal/policy"
+	"github.com/ThomasShelby4477/pqc-auditor/internal/testfixture"
+	"github.com/ThomasShelby4477/pqc-auditor/pkg/contracts"
 )
 
 func TestScanPipeline(t *testing.T) {
@@ -78,6 +78,49 @@ func TestScanPipeline(t *testing.T) {
 	}
 	validatePipelineCBOM(t, cbom)
 	validatePipelineSARIF(t, sarif, tlsEndpoint)
+}
+
+func TestReleaseVersion(t *testing.T) {
+	previous := version
+	t.Cleanup(func() { version = previous })
+	version = "1.0.0"
+
+	for _, arg := range []string{"version", "--version"} {
+		var stdout, stderr bytes.Buffer
+		if code := run(t.Context(), []string{arg}, &stdout, &stderr, time.Time{}); code != 0 ||
+			stdout.String() != "pqc-audit 1.0.0 (commit none, built unknown)\n" || stderr.Len() != 0 {
+			t.Fatalf("%s: exit %d, stdout %q, stderr %q", arg, code, &stdout, &stderr)
+		}
+	}
+
+	dir := t.TempDir()
+	source := filepath.Join(dir, "leaf.pem")
+	writeCert(t, source, testfixture.NewChain(t, false).Leaf)
+	report := filepath.Join(dir, "report.json")
+	var stdout, stderr bytes.Buffer
+	if code := run(t.Context(), []string{"scan", "--path", source, "--cbom", report}, &stdout, &stderr, time.Now()); code != 0 {
+		t.Fatalf("scan: exit %d, stdout %q, stderr %q", code, &stdout, &stderr)
+	}
+	raw, err := os.ReadFile(report)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var document struct {
+		Metadata struct {
+			Tools struct {
+				Components []struct{ Name, Version string }
+			}
+		}
+	}
+	if err := json.Unmarshal(raw, &document); err != nil {
+		t.Fatal(err)
+	}
+	for _, tool := range document.Metadata.Tools.Components {
+		if tool.Name == "pqc-audit" && tool.Version == version {
+			return
+		}
+	}
+	t.Fatalf("missing release tool metadata: %+v", document.Metadata.Tools.Components)
 }
 
 func TestSummarizeFindingTargets(t *testing.T) {

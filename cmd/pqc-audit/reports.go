@@ -9,8 +9,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"pqc-auditor/internal/emit"
-	"pqc-auditor/pkg/contracts"
+	"github.com/ThomasShelby4477/pqc-auditor/internal/emit"
+	"github.com/ThomasShelby4477/pqc-auditor/pkg/contracts"
 )
 
 func validateDestinations(opts options) error {
@@ -124,6 +124,9 @@ func writeReports(ctx context.Context, opts options, specs fs.FS, assets []contr
 		cyclonedx, err := emit.NewCycloneDX17(specs)
 		if err != nil {
 			return err
+		}
+		if releaseVersion := buildVersion(); releaseVersion != "dev" {
+			cyclonedx.ToolVersion = releaseVersion
 		}
 		if err := write(opts.cbom, cyclonedx); err != nil {
 			return err

@@ -8,10 +8,10 @@ import (
 	"errors"
 	"strings"
 
-	keystore "github.com/pavlo-v-chernykh/keystore-go/v4"
-	"software.sslmate.com/src/go-pkcs12"
+	"github.com/ThomasShelby4477/pqc-auditor/third_party/go-pkcs12"
+	keystore "github.com/ThomasShelby4477/pqc-auditor/third_party/keystore-go"
 
-	"pqc-auditor/pkg/contracts"
+	"github.com/ThomasShelby4477/pqc-auditor/pkg/contracts"
 )
 
 func parseCertificates(data []byte) []*x509.Certificate {

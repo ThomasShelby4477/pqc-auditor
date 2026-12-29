@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"pqc-auditor/pkg/contracts"
+	"github.com/ThomasShelby4477/pqc-auditor/pkg/contracts"
 )
 
 func TestCertificateIdentityAndState(t *testing.T) {
